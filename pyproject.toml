@@ -2,6 +2,7 @@
 name = "shramii-voice-ai-agent"
 version = "0.1.0"
 description = "Shramii AI/ML Intern Assignment: Multi-agent Voice AI Confirmation & Scheduling System"
+readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "langchain>=0.3.0",
