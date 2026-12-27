@@ -63,16 +63,28 @@ _CONTRADICTION_CANCEL_KEYWORDS = (
     "cancel kar",
 )
 
-_VAGUE_TIME_KEYWORDS = (
+_HESITANT_TIME_KEYWORDS = (
     "sometime",
     "maybe",
-    "after lunch",
     "kabhi bhi",
     "shayad",
     "शायद",
     "कभी भी",
+)
+
+_PERIOD_ONLY_VAGUE_KEYWORDS = (
+    "after lunch",
     "दोपहर के बाद",
 )
+
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+_SLOT_PATTERNS: list[tuple[SlotEnum, str]] = [
+    (SlotEnum.MORNING, r"\b(?:0?9(?::00)?\s*(?:to|-|से|se)\s*11(?::00)?(?:\s*am)?)\b"),
+    (SlotEnum.MIDDAY, r"\b(?:11(?::00)?\s*(?:to|-|से|se)\s*(?:13(?::00)?|1(?::00)?)(?:\s*pm)?)\b"),
+    (SlotEnum.AFTERNOON, r"\b(?:(?:14(?::00)?|2(?::00)?)\s*(?:to|-|से|se)\s*(?:16(?::00)?|4(?::00)?)(?:\s*pm)?)\b"),
+    (SlotEnum.EVENING, r"\b(?:(?:16(?::00)?|4(?::00)?)\s*(?:to|-|से|se)\s*(?:18(?::00)?|6(?::00)?)(?:\s*pm)?)\b"),
+]
 
 _HINGLISH_MARKERS = (
     "nahi", "nhi", "ke paas", "kar do", "karna", "baje", "shaam", "subah",
@@ -107,19 +119,20 @@ def _detect_appliance(text: str) -> str | None:
 
 
 def _detect_canonical_slot(text: str) -> tuple[SlotEnum | None, str | None, bool]:
-    lower = text.lower()
-    is_vague = any(k in lower or k in text for k in _VAGUE_TIME_KEYWORDS)
-    if is_vague:
-        return None, text.strip(), True
+    normalized = text.translate(_DEVANAGARI_DIGITS)
+    lower = normalized.lower()
+    has_hesitant = any(k in lower or k in normalized for k in _HESITANT_TIME_KEYWORDS)
 
-    if any(p in lower for p in ("9 to 11", "9-11", "09:00-11:00", "9 से 11", "9 se 11")):
-        return SlotEnum.MORNING, "09:00-11:00", False
-    if any(p in lower or p in text for p in ("11 to 1", "11-1", "11:00-13:00", "11 से 1", "11 se 1")):
-        return SlotEnum.MIDDAY, "11:00-13:00", False
-    if any(p in lower or p in text for p in ("2 to 4", "2-4", "14:00-16:00", "2 से 4", "2 se 4")):
-        return SlotEnum.AFTERNOON, "14:00-16:00", False
-    if any(p in lower or p in text for p in ("4 to 6", "4-6", "16:00-18:00", "4 से 6", "4 se 6")):
-        return SlotEnum.EVENING, "16:00-18:00", False
+    for slot_enum, pattern in _SLOT_PATTERNS:
+        match = re.search(pattern, lower)
+        if match:
+            raw_span = match.group(0).strip()
+            if has_hesitant:
+                return None, text.strip(), True
+            return slot_enum, raw_span, False
+
+    if has_hesitant or any(k in lower or k in normalized for k in _PERIOD_ONLY_VAGUE_KEYWORDS):
+        return None, text.strip(), True
     return None, None, False
 
 
@@ -286,13 +299,19 @@ class DetailAgent:
         # Run LangChain structured output extraction
         try:
             chain = self.prompt | self.llm.with_structured_output(ExtractedVisitDetails)
-            details: ExtractedVisitDetails = chain.invoke(
+            raw_result = chain.invoke(
                 {
                     "appliance_type": appliance_ctx or "Unknown",
                     "current_slot": current_slot or "Unknown",
                     "user_utterance": utterance,
                 }
             )
+            if isinstance(raw_result, ExtractedVisitDetails):
+                details = raw_result
+            elif isinstance(raw_result, dict):
+                details = ExtractedVisitDetails.model_validate(raw_result)
+            else:
+                raise ValueError(f"Structured LLM returned invalid type: {type(raw_result).__name__}")
         except Exception as exc:
             if state.get("strict_error_mode"):
                 raise
@@ -302,21 +321,54 @@ class DetailAgent:
                 "messages": messages,
                 "agent_reply": reply,
                 "human_handoff": True,
-                "handoff_reason": f"Detail extraction failed: {exc}",
+                "handoff_reason": f"Detail extraction failed: {type(exc).__name__}",
                 "decision_reason": f"LLM extraction error ({type(exc).__name__}); safely handed off to human.",
                 "next_step": "human_handoff",
             }
 
         # Merge deterministic safety/DND/contradiction overrides in case an LLM under-flagged them
-        if guard_details.intent == VisitIntent.CANCEL:
+        if guard_details.intent == VisitIntent.CANCEL and details.intent != VisitIntent.DND_OPT_OUT:
             details.intent = VisitIntent.CANCEL
-        if guard_details.is_time_ambiguous:
+        if guard_details.is_time_ambiguous and details.preferred_time_slot is None:
             details.is_time_ambiguous = True
             details.needs_human_handoff = True
-            details.preferred_time_slot = None
             details.intent = VisitIntent.UNCLEAR
 
         serialized = details.model_dump(mode="json")
+
+        if details.is_urgent_safety:
+            reply = (
+                "SAFETY ALERT: Please switch off and unplug the appliance immediately. "
+                "Passing your urgent request to a human specialist right away."
+            )
+            messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
+            out: dict[str, Any] = {
+                "messages": messages,
+                "extracted_details": serialized,
+                "agent_reply": reply,
+                "human_handoff": True,
+                "handoff_reason": "Urgent appliance safety issue reported.",
+                "decision_reason": "Urgent safety hazard flagged; advised unplugging and escalated to human.",
+                "next_step": "human_handoff",
+            }
+            if details.intent == VisitIntent.DND_OPT_OUT:
+                out["call_outcome"] = CallResponseType.DND_OPT_OUT.value
+            return out
+
+        if details.intent == VisitIntent.DND_OPT_OUT:
+            reply = (
+                "Understood. I have marked your number on our Do-Not-Call list and cancelled "
+                "all automated follow-up calls for tomorrow."
+            )
+            messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
+            return {
+                "messages": messages,
+                "call_outcome": CallResponseType.DND_OPT_OUT.value,
+                "extracted_details": serialized,
+                "agent_reply": reply,
+                "human_handoff": False,
+                "next_step": "decision",
+            }
 
         if details.intent == VisitIntent.CANCEL:
             reply = (
@@ -337,22 +389,6 @@ class DetailAgent:
                 "messages": messages,
                 "extracted_details": serialized,
                 "next_step": "rag",
-            }
-
-        if details.is_urgent_safety:
-            reply = (
-                "SAFETY ALERT: Please switch off and unplug the appliance immediately. "
-                "Passing your urgent request to a human specialist right away."
-            )
-            messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
-            return {
-                "messages": messages,
-                "extracted_details": serialized,
-                "agent_reply": reply,
-                "human_handoff": True,
-                "handoff_reason": "Urgent appliance safety issue reported.",
-                "decision_reason": "Urgent safety hazard flagged; advised unplugging and escalated to human.",
-                "next_step": "human_handoff",
             }
 
         if details.is_time_ambiguous or details.intent == VisitIntent.UNCLEAR:

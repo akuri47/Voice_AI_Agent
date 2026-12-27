@@ -115,6 +115,7 @@ class FakeCursor:
                 skills = self.state["technicians"][row["technician_id"]]["skills"]
                 self._one = (row["technician_id"], row["schedule_date"], row["time_slot"], skills)
         elif "from waiting_list w" in q and "where w.status = 'waiting'" in q:
+            require_non_dnd = "do_not_call = false" in q
             self._rows = [
                 (
                     w["waitlist_id"],
@@ -127,7 +128,10 @@ class FakeCursor:
                 )
                 for w in sorted(self.state["waiting_list"].values(), key=lambda x: x["priority_rank"])
                 if w["status"] == "waiting"
+                and (not require_non_dnd or not self.state["customers"][w["customer_id"]].get("do_not_call", False))
             ]
+        elif q.startswith(("savepoint", "release savepoint", "rollback to savepoint")):
+            pass
         elif "from final_schedule fs join technicians t" in q:
             target_date = params[0]
             rows = []
@@ -171,6 +175,8 @@ class FakeCursor:
             self.state["customers"][cid]["landmark"] = landmark
         elif q.startswith("update visits set status = 'dnd_cancelled'"):
             self.state["visits"][params[0]]["status"] = "dnd_cancelled"
+        elif q.startswith("update visits set status = 'cancelled'"):
+            self.state["visits"][params[0]]["status"] = "cancelled"
         elif q.startswith("update visits set status = %s"):
             status, problem, tech_id, slot, visit_id = params
             v = self.state["visits"][visit_id]

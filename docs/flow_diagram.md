@@ -17,6 +17,7 @@ graph TD;
 	human_handoff_node(human_handoff_node)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> calling_node;
+	calling_node -.-> __end__;
 	calling_node -.-> decision_node;
 	calling_node -.-> detail_node;
 	calling_node -.-> human_handoff_node;
@@ -25,6 +26,7 @@ graph TD;
 	detail_node -.-> decision_node;
 	detail_node -.-> human_handoff_node;
 	detail_node -.-> rag_node;
+	rag_node -.-> __end__;
 	rag_node -.-> decision_node;
 	rag_node -.-> human_handoff_node;
 	human_handoff_node --> __end__;

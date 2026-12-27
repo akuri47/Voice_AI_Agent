@@ -80,6 +80,31 @@ def build_voice_agent_graph(
     decision_agent = DecisionAgent(pg_repo)
 
     def calling_node(state: AgentGraphState) -> dict[str, Any]:
+        is_dnd = state.get("do_not_call")
+        if is_dnd is None:
+            is_dnd = pg_repo.get_visit_context(state["visit_id"]).get("do_not_call", False)
+        if is_dnd:
+            reply = "Outbound call blocked: customer is marked Do-Not-Call."
+            reason = "Outbound call blocked at entry because customer is marked Do-Not-Call."
+            messages = list(state.get("messages") or [])
+            messages.append({"speaker": "system", "text": reply, "timestamp": _now_iso()})
+            updates: dict[str, Any] = {
+                "messages": messages,
+                "call_outcome": "dnd_blocked",
+                "agent_reply": reply,
+                "human_handoff": False,
+                "decision_reason": reason,
+                "decision_result": {
+                    "action": "DND_BLOCKED",
+                    "final_status": "dnd_cancelled",
+                    "human_handoff": False,
+                    "decision_reason": reason,
+                },
+                "next_step": "end",
+            }
+            _persist_mongo_artifacts(mongo_repo, {**state, **updates})
+            return updates
+
         updates = calling_agent.handle_turn(state)
         pg_repo.record_call_response(
             visit_id=state["visit_id"],
@@ -96,7 +121,11 @@ def build_voice_agent_graph(
 
     def rag_node(state: AgentGraphState) -> dict[str, Any]:
         question = (state.get("user_utterance") or "").strip()
-        rag_res = faq_kb.answer_question(question, appliance_type=state.get("appliance_type"))
+        rag_res = faq_kb.answer_question(
+            question,
+            appliance_type=state.get("appliance_type"),
+            strict_error_mode=bool(state.get("strict_error_mode")),
+        )
         messages = list(state.get("messages") or [])
         messages.append({"speaker": "agent", "text": rag_res.answer, "timestamp": _now_iso()})
         updates: dict[str, Any] = {
@@ -104,13 +133,23 @@ def build_voice_agent_graph(
             "rag_result": rag_res.model_dump(mode="json"),
             "agent_reply": rag_res.answer,
             "human_handoff": rag_res.requires_human_handoff,
-            "next_step": "human_handoff" if rag_res.requires_human_handoff else "decision",
+            "next_step": "human_handoff" if rag_res.requires_human_handoff else "end",
         }
         if rag_res.requires_human_handoff:
             updates["handoff_reason"] = f"FAQ/Pricing RAG could not answer: '{question}'"
             updates["decision_reason"] = (
                 "Customer asked a question outside the FAQ/price list; avoided guessing and passed to human agent."
             )
+        else:
+            reason = "Answered customer FAQ/pricing question from grounded knowledge base; awaiting slot confirmation."
+            updates["decision_reason"] = reason
+            updates["decision_result"] = {
+                "action": "FAQ_ANSWERED",
+                "final_status": "booked",
+                "human_handoff": False,
+                "decision_reason": reason,
+            }
+            _persist_mongo_artifacts(mongo_repo, {**state, **updates})
         return updates
 
     def decision_node(state: AgentGraphState) -> dict[str, Any]:
@@ -160,6 +199,8 @@ def build_voice_agent_graph(
 
     def route_after_calling(state: AgentGraphState) -> str:
         step = state.get("next_step")
+        if step == "end":
+            return END
         if step == "detail":
             return "detail_node"
         if step == "human_handoff":
@@ -175,8 +216,11 @@ def build_voice_agent_graph(
         return "decision_node"
 
     def route_after_rag(state: AgentGraphState) -> str:
-        if state.get("next_step") == "human_handoff":
+        step = state.get("next_step")
+        if step == "human_handoff":
             return "human_handoff_node"
+        if step == "end":
+            return END
         return "decision_node"
 
     def route_after_decision(state: AgentGraphState) -> str:
@@ -199,6 +243,7 @@ def build_voice_agent_graph(
             "detail_node": "detail_node",
             "decision_node": "decision_node",
             "human_handoff_node": "human_handoff_node",
+            END: END,
         },
     )
     builder.add_conditional_edges(
@@ -216,6 +261,7 @@ def build_voice_agent_graph(
         {
             "decision_node": "decision_node",
             "human_handoff_node": "human_handoff_node",
+            END: END,
         },
     )
     builder.add_conditional_edges(

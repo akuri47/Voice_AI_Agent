@@ -17,7 +17,7 @@ _STOPWORDS = frozenset(
     {
         "the", "is", "are", "what", "will", "how", "much", "for", "and", "or",
         "to", "of", "in", "my", "do", "you", "does", "a", "an", "it", "be",
-        "can", "i", "me", "please", "tell", "about", "cost", "price", "charge",
+        "can", "i", "me", "please", "tell", "about", "cost", "price", "charge", "fee",
     }
 )
 
@@ -96,22 +96,40 @@ class FAQKnowledgeBase:
     @staticmethod
     def _is_unlisted_general_cost_query(question: str) -> bool:
         q = question.lower()
-        asks_cost = any(w in q for w in ("cost", "price", "charge", "kitna", "kharcha", "rate", "fee"))
+        asks_cost = any(
+            w in q
+            for w in ("cost", "price", "charge", "kitna", "kharcha", "rate", "fee", "estimate", "bill", "quote", "amount")
+        )
         if not asks_cost:
             return False
-        known_fixed_items = (
+        if "cancel" in q or "cancellation" in q:
+            return False
+        unlisted_part_terms = (
+            "motor", "pcb", "compressor", "panel", "coil", "drum", "board", "total", "repairing", "fixing"
+        )
+        if any(term in q for term in unlisted_part_terms):
+            return True
+        if "replacement" in q and "fuse replacement" not in q:
+            return True
+        known_fixed_phrases = (
             "visiting",
             "inspection",
-            "servicing",
-            "filter",
-            "drain",
-            "fuse",
-            "gas",
-            "top-up",
+            "general servicing",
+            "ac servicing",
+            "filter clean",
+            "drain pump",
+            "fuse replacement",
+            "gas top-up",
+            "gas refill",
         )
-        return not any(item in q for item in known_fixed_items)
+        return not any(phrase in q for phrase in known_fixed_phrases)
 
-    def answer_question(self, question: str, appliance_type: str | None = None) -> RAGResult:
+    def answer_question(
+        self,
+        question: str,
+        appliance_type: str | None = None,
+        strict_error_mode: bool = False,
+    ) -> RAGResult:
         """Answer from FAQ/pricing or explicitly report unknown and flag human handoff."""
         enriched_query = f"{appliance_type}: {question}" if appliance_type else question
         hits = self.retrieve(enriched_query, k=3)
@@ -143,8 +161,24 @@ class FAQKnowledgeBase:
                     ("human", "Context:\n{context}\n\nCustomer question: {question}"),
                 ]
             )
-            chain = prompt | self.llm.with_structured_output(_RAGGroundedAnswer)
-            res: _RAGGroundedAnswer = chain.invoke({"context": context_block, "question": enriched_query})
+            try:
+                chain = prompt | self.llm.with_structured_output(_RAGGroundedAnswer)
+                res = chain.invoke({"context": context_block, "question": enriched_query})
+                if not isinstance(res, _RAGGroundedAnswer):
+                    if isinstance(res, dict):
+                        res = _RAGGroundedAnswer.model_validate(res)
+                    else:
+                        raise ValueError("Invalid structured RAG output")
+            except Exception:
+                if strict_error_mode:
+                    raise
+                return RAGResult(
+                    question=question,
+                    found=False,
+                    answer=self.UNKNOWN_HANDOFF_MSG,
+                    matched_sources=sources,
+                    requires_human_handoff=True,
+                )
             if not res.found:
                 return RAGResult(
                     question=question,
@@ -198,5 +232,9 @@ class FAQKnowledgeBase:
     def _pick_relevant_lines(self, content: str, question: str) -> str:
         q_tokens = self._tokenize(question)
         lines = [ln.strip("- ").strip() for ln in content.splitlines()[1:] if ln.strip()]
-        best = [ln for ln in lines if q_tokens & self._tokenize(ln)]
-        return " ".join(best or lines)
+        scored = [(len(q_tokens & self._tokenize(ln)), ln) for ln in lines]
+        best_score = max((s for s, _ in scored), default=0)
+        if best_score > 0:
+            best = [ln for s, ln in scored if s == best_score]
+            return " ".join(best[:2])
+        return lines[0] if lines else ""

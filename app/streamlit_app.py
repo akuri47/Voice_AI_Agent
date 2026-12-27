@@ -65,6 +65,10 @@ with left:
         default_dtmf = str(preset["dtmf_input"])
         default_text = preset["user_utterance"] or ""
 
+    if st.session_state.get("last_preset") != chosen_preset:
+        st.session_state["last_preset"] = chosen_preset
+        st.session_state["user_text_input"] = default_text
+
     visit_id = st.selectbox(
         "Visit ID",
         [f"V{i}" for i in range(1, 11)],
@@ -78,7 +82,7 @@ with left:
 
     user_text = st.text_area(
         "Customer Reply (English, Hindi, or Hinglish)",
-        value=default_text,
+        key="user_text_input",
         placeholder="e.g. मेरी वाशिंग मशीन का पानी नहीं निकल रहा, राम मंदिर के पास, सुबह 11 से 1 बजे",
     )
 
@@ -86,24 +90,27 @@ with left:
     if audio_file is not None and st.button("Transcribe Audio"):
         try:
             transcript = transcribe_audio(audio_file.getvalue(), "audio/wav", settings)
-            st.session_state["transcribed_text"] = transcript
-            st.success(f"Transcript: {transcript}")
+            st.session_state["user_text_input"] = transcript
+            st.rerun()
         except Exception as exc:
             st.error(f"Transcription error: {exc}")
 
-    final_utterance = st.session_state.get("transcribed_text", user_text) or None
+    final_utterance = user_text.strip() or None
 
     if st.button("Execute Call Through LangGraph", type="primary"):
         try:
             ctx = pg_repo.get_visit_context(visit_id)
-            llm, kb = _get_llm_and_kb()
-            graph = build_voice_agent_graph(pg_repo, mongo_repo, kb, llm)
-            out = run_visit_workflow(
-                graph,
-                {**ctx, "dtmf_input": dtmf_input, "user_utterance": final_utterance},
-                run_name=f"streamlit-{visit_id}",
-            )
-            st.session_state["last_output"] = out
+            if ctx.get("do_not_call"):
+                st.warning(f"Blocked: {ctx['customer_name']} is marked Do-Not-Call (DND).")
+            else:
+                llm, kb = _get_llm_and_kb()
+                graph = build_voice_agent_graph(pg_repo, mongo_repo, kb, llm)
+                out = run_visit_workflow(
+                    graph,
+                    {**ctx, "dtmf_input": dtmf_input, "user_utterance": final_utterance},
+                    run_name=f"streamlit-{visit_id}",
+                )
+                st.session_state["last_output"] = out
         except Exception as exc:
             st.error(f"Execution failed: {exc}")
 

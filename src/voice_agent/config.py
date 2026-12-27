@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     llm_provider: Literal["openai", "google", "groq"] = "openai"
     llm_model: str | None = None
+    llm_timeout_seconds: int = 15
+    llm_max_retries: int = 1
     openai_api_key: str | None = None
     google_api_key: str | None = None
     groq_api_key: str | None = None
@@ -141,6 +143,8 @@ def build_chat_model(settings: Settings | None = None, force_error: bool = False
             model=cfg.llm_model or "gpt-4o-mini",
             api_key=cfg.openai_api_key,
             temperature=0,
+            request_timeout=cfg.llm_timeout_seconds,
+            max_retries=cfg.llm_max_retries,
         )
 
     if cfg.llm_provider == "google":
@@ -152,6 +156,8 @@ def build_chat_model(settings: Settings | None = None, force_error: bool = False
             model=cfg.llm_model or "gemini-2.5-flash",
             google_api_key=cfg.google_api_key,
             temperature=0,
+            timeout=cfg.llm_timeout_seconds,
+            max_retries=cfg.llm_max_retries,
         )
 
     if cfg.llm_provider == "groq":
@@ -163,6 +169,8 @@ def build_chat_model(settings: Settings | None = None, force_error: bool = False
             model=cfg.llm_model or "llama-3.3-70b-versatile",
             api_key=cfg.groq_api_key,
             temperature=0,
+            request_timeout=cfg.llm_timeout_seconds,
+            max_retries=cfg.llm_max_retries,
         )
 
     raise ValueError(f"Unsupported LLM provider: {cfg.llm_provider}")

@@ -33,15 +33,13 @@ class DecisionAgent:
 
         # 1. Do-Not-Call Opt-Out (Case 8)
         if outcome == CallResponseType.DND_OPT_OUT.value:
-            self.pg_repo.mark_customer_dnd(customer_id, visit_id)
-            freed = self.pg_repo.free_visit_slot(visit_id, "Customer requested Do-Not-Call.")
-            promoted = (
-                self.pg_repo.promote_waitlist_for_freed_slot(
-                    freed["technician_id"], freed["schedule_date"], freed["time_slot"], freed["skills"]
-                )
-                if freed
-                else None
+            tx = self.pg_repo.cancel_or_dnd_and_backfill(
+                visit_id=visit_id,
+                customer_id=customer_id,
+                is_dnd=True,
+                reason="Customer requested Do-Not-Call.",
             )
+            promoted = tx["promoted"]
             reason = "Customer opted out ('Do not call me again'); marked DND in PostgreSQL and cancelled visit"
             if promoted:
                 reason += f", backfilling freed slot with {promoted['waitlist_id']}."
@@ -103,16 +101,15 @@ class DecisionAgent:
 
         # 5. Cancelled Visit (DTMF 2 or Case 3 contradiction "Actually, I will not be home")
         if outcome == CallResponseType.CANCELLED.value:
-            self.pg_repo.update_visit_status(visit_id, "cancelled")
-            freed = self.pg_repo.free_visit_slot(visit_id, "Customer cancelled visit.")
-            promoted = (
-                self.pg_repo.promote_waitlist_for_freed_slot(
-                    freed["technician_id"], freed["schedule_date"], freed["time_slot"], freed["skills"]
-                )
-                if freed
-                else None
+            tx = self.pg_repo.cancel_or_dnd_and_backfill(
+                visit_id=visit_id,
+                customer_id=customer_id,
+                is_dnd=False,
+                reason="Customer cancelled visit.",
             )
-            if promoted:
+            freed = tx["freed"]
+            promoted = tx["promoted"]
+            if promoted and freed:
                 reason = (
                     f"Visit cancelled; freed {freed['time_slot']} on {freed['technician_id']} "
                     f"filled from waitlist {promoted['waitlist_id']}."

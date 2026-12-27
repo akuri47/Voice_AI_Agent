@@ -352,37 +352,134 @@ class PostgresRepository:
         except psycopg.errors.UniqueViolation:
             return False
 
+    def _free_slot_on_cursor(self, cur: Any, visit_id: str, reason: str) -> dict[str, Any] | None:
+        cur.execute(
+            """
+            SELECT fs.technician_id, fs.schedule_date, fs.time_slot, t.skills
+            FROM final_schedule fs
+            JOIN technicians t ON fs.technician_id = t.technician_id
+            WHERE fs.visit_id = %s AND fs.status = 'scheduled'
+            """,
+            (visit_id,),
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        tech_id, sched_date, time_slot, skills = row
+        cur.execute(
+            """
+            UPDATE final_schedule
+            SET status = 'cancelled', decision_reason = %s
+            WHERE visit_id = %s
+            """,
+            (reason, visit_id),
+        )
+        return {
+            "technician_id": tech_id,
+            "schedule_date": sched_date,
+            "time_slot": time_slot,
+            "skills": list(skills or []),
+        }
+
+    def _promote_waitlist_on_cursor(
+        self,
+        cur: Any,
+        technician_id: str,
+        schedule_date: date,
+        time_slot: str,
+        tech_skills: list[str],
+    ) -> dict[str, Any] | None:
+        cur.execute(
+            """
+            SELECT
+                w.waitlist_id, w.customer_id, c.name, w.appliance_type,
+                w.problem_summary, w.preferred_slot, w.priority_rank
+            FROM waiting_list w
+            JOIN customers c ON w.customer_id = c.customer_id
+            WHERE w.status = 'waiting'
+              AND c.do_not_call = FALSE
+            ORDER BY w.priority_rank ASC
+            FOR UPDATE OF w SKIP LOCKED
+            """
+        )
+        candidates = cur.fetchall()
+
+        chosen = None
+        for row in candidates:
+            if row[3] in tech_skills:
+                chosen = row
+                break
+
+        if chosen is None:
+            return None
+
+        waitlist_id, customer_id, customer_name, appliance, problem, _, rank = chosen
+        promoted_visit_id = f"V-{waitlist_id}"
+        reason = (
+            f"Freed {time_slot} slot on {technician_id} filled from waiting list "
+            f"{waitlist_id} ({customer_name}, rank {rank}, {appliance})."
+        )
+        try:
+            cur.execute("SAVEPOINT sp_waitlist_promote")
+            cur.execute(
+                """
+                INSERT INTO visits (
+                    visit_id, customer_id, appliance_type, problem_summary,
+                    visit_date, requested_slot, status, assigned_technician_id
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, 'confirmed', %s)
+                ON CONFLICT (visit_id) DO UPDATE SET
+                    status = 'confirmed',
+                    assigned_technician_id = EXCLUDED.assigned_technician_id,
+                    requested_slot = EXCLUDED.requested_slot
+                """,
+                (promoted_visit_id, customer_id, appliance, problem, schedule_date, time_slot, technician_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO final_schedule (
+                    visit_id, technician_id, schedule_date, time_slot, source, status, decision_reason
+                )
+                VALUES (%s, %s, %s, %s, %s, 'scheduled', %s)
+                ON CONFLICT (visit_id) DO UPDATE SET
+                    technician_id = EXCLUDED.technician_id,
+                    schedule_date = EXCLUDED.schedule_date,
+                    time_slot = EXCLUDED.time_slot,
+                    source = EXCLUDED.source,
+                    status = 'scheduled',
+                    decision_reason = EXCLUDED.decision_reason
+                """,
+                (promoted_visit_id, technician_id, schedule_date, time_slot, "waitlist_backfill", reason),
+            )
+            cur.execute(
+                """
+                UPDATE waiting_list
+                SET status = 'assigned', assigned_visit_id = %s
+                WHERE waitlist_id = %s
+                """,
+                (promoted_visit_id, waitlist_id),
+            )
+            cur.execute("RELEASE SAVEPOINT sp_waitlist_promote")
+        except psycopg.errors.UniqueViolation:
+            cur.execute("ROLLBACK TO SAVEPOINT sp_waitlist_promote")
+            return None
+
+        return {
+            "waitlist_id": waitlist_id,
+            "customer_id": customer_id,
+            "customer_name": customer_name,
+            "visit_id": promoted_visit_id,
+            "appliance_type": appliance,
+            "technician_id": technician_id,
+            "time_slot": time_slot,
+            "decision_reason": reason,
+        }
+
     def free_visit_slot(self, visit_id: str, reason: str) -> dict[str, Any] | None:
         """Cancel an existing scheduled slot for a visit and return the freed slot details."""
         with self._connect() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT fs.technician_id, fs.schedule_date, fs.time_slot, t.skills
-                    FROM final_schedule fs
-                    JOIN technicians t ON fs.technician_id = t.technician_id
-                    WHERE fs.visit_id = %s AND fs.status = 'scheduled'
-                    """,
-                    (visit_id,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    return None
-                tech_id, sched_date, time_slot, skills = row
-                cur.execute(
-                    """
-                    UPDATE final_schedule
-                    SET status = 'cancelled', decision_reason = %s
-                    WHERE visit_id = %s
-                    """,
-                    (reason, visit_id),
-                )
-                return {
-                    "technician_id": tech_id,
-                    "schedule_date": sched_date,
-                    "time_slot": time_slot,
-                    "skills": list(skills or []),
-                }
+                return self._free_slot_on_cursor(cur, visit_id, reason)
 
     def promote_waitlist_for_freed_slot(
         self,
@@ -391,85 +488,48 @@ class PostgresRepository:
         time_slot: str,
         tech_skills: list[str],
     ) -> dict[str, Any] | None:
-        """Assign the highest-priority skill-compatible waitlisted customer into a freed slot."""
+        """Assign the highest-priority skill-compatible non-DND waitlisted customer into a freed slot."""
         with self._connect() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT
-                        w.waitlist_id, w.customer_id, c.name, w.appliance_type,
-                        w.problem_summary, w.preferred_slot, w.priority_rank
-                    FROM waiting_list w
-                    JOIN customers c ON w.customer_id = c.customer_id
-                    WHERE w.status = 'waiting'
-                    ORDER BY w.priority_rank ASC
-                    """
-                )
-                candidates = cur.fetchall()
+                return self._promote_waitlist_on_cursor(cur, technician_id, schedule_date, time_slot, tech_skills)
 
-                chosen = None
-                for row in candidates:
-                    if row[3] in tech_skills:
-                        chosen = row
-                        break
-
-                if chosen is None:
-                    return None
-
-                waitlist_id, customer_id, customer_name, appliance, problem, _, rank = chosen
-                promoted_visit_id = f"V-{waitlist_id}"
-                reason = (
-                    f"Freed {time_slot} slot on {technician_id} filled from waiting list "
-                    f"{waitlist_id} ({customer_name}, rank {rank}, {appliance})."
-                )
-                cur.execute(
-                    """
-                    INSERT INTO visits (
-                        visit_id, customer_id, appliance_type, problem_summary,
-                        visit_date, requested_slot, status, assigned_technician_id
+    def cancel_or_dnd_and_backfill(
+        self,
+        visit_id: str,
+        customer_id: str,
+        is_dnd: bool,
+        reason: str,
+    ) -> dict[str, Any]:
+        """Atomically mark cancel/DND, free the visit's slot, and backfill from waiting list."""
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                if is_dnd:
+                    cur.execute(
+                        "UPDATE customers SET do_not_call = TRUE WHERE customer_id = %s",
+                        (customer_id,),
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, 'confirmed', %s)
-                    ON CONFLICT (visit_id) DO UPDATE SET
-                        status = 'confirmed',
-                        assigned_technician_id = EXCLUDED.assigned_technician_id,
-                        requested_slot = EXCLUDED.requested_slot
-                    """,
-                    (promoted_visit_id, customer_id, appliance, problem, schedule_date, time_slot, technician_id),
-                )
-                cur.execute(
-                    """
-                    INSERT INTO final_schedule (
-                        visit_id, technician_id, schedule_date, time_slot, source, status, decision_reason
+                    cur.execute(
+                        "UPDATE visits SET status = 'dnd_cancelled', updated_at = NOW() WHERE visit_id = %s",
+                        (visit_id,),
                     )
-                    VALUES (%s, %s, %s, %s, %s, 'scheduled', %s)
-                    ON CONFLICT (visit_id) DO UPDATE SET
-                        technician_id = EXCLUDED.technician_id,
-                        schedule_date = EXCLUDED.schedule_date,
-                        time_slot = EXCLUDED.time_slot,
-                        source = EXCLUDED.source,
-                        status = 'scheduled',
-                        decision_reason = EXCLUDED.decision_reason
-                    """,
-                    (promoted_visit_id, technician_id, schedule_date, time_slot, "waitlist_backfill", reason),
+                else:
+                    cur.execute(
+                        "UPDATE visits SET status = 'cancelled', updated_at = NOW() WHERE visit_id = %s",
+                        (visit_id,),
+                    )
+                freed = self._free_slot_on_cursor(cur, visit_id, reason)
+                promoted = (
+                    self._promote_waitlist_on_cursor(
+                        cur,
+                        freed["technician_id"],
+                        freed["schedule_date"],
+                        freed["time_slot"],
+                        freed["skills"],
+                    )
+                    if freed
+                    else None
                 )
-                cur.execute(
-                    """
-                    UPDATE waiting_list
-                    SET status = 'assigned', assigned_visit_id = %s
-                    WHERE waitlist_id = %s
-                    """,
-                    (promoted_visit_id, waitlist_id),
-                )
-                return {
-                    "waitlist_id": waitlist_id,
-                    "customer_id": customer_id,
-                    "customer_name": customer_name,
-                    "visit_id": promoted_visit_id,
-                    "appliance_type": appliance,
-                    "technician_id": technician_id,
-                    "time_slot": time_slot,
-                    "decision_reason": reason,
-                }
+                return {"freed": freed, "promoted": promoted}
 
     def get_tomorrow_schedule_by_technician(
         self,
