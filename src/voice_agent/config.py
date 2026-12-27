@@ -94,6 +94,8 @@ class MockRuleChatModel(BaseChatModel):
                 raw = str(prompt_value.get("user_utterance", ""))
             else:
                 raw = str(prompt_value)
+            if "Customer reply:" in raw:
+                raw = raw.split("Customer reply:", 1)[1].strip()
             extracted = heuristic_extract_details(raw)
             return schema.model_validate(extracted.model_dump())
 
