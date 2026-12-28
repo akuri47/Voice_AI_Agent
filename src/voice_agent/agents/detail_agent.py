@@ -252,6 +252,37 @@ class DetailAgent:
             ]
         )
 
+    @staticmethod
+    def _dnd_response(messages: list[dict[str, Any]], serialized: dict[str, Any]) -> dict[str, Any]:
+        reply = (
+            "Understood. I have marked your number on our Do-Not-Call list and cancelled "
+            "all automated follow-up calls for tomorrow."
+        )
+        messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
+        return {
+            "messages": messages,
+            "call_outcome": CallResponseType.DND_OPT_OUT.value,
+            "extracted_details": serialized,
+            "agent_reply": reply,
+            "human_handoff": False,
+            "next_step": "decision",
+        }
+
+    @staticmethod
+    def _cancel_response(messages: list[dict[str, Any]], serialized: dict[str, Any]) -> dict[str, Any]:
+        reply = (
+            "Got it—since you will not be home tomorrow, I have cancelled your booked visit "
+            "and opened the slot for our waiting list."
+        )
+        messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
+        return {
+            "messages": messages,
+            "call_outcome": CallResponseType.CANCELLED.value,
+            "extracted_details": serialized,
+            "agent_reply": reply,
+            "next_step": "decision",
+        }
+
     def handle_turn(self, state: AgentGraphState) -> dict[str, Any]:
         """Extract structured JSON from customer reply and route to RAG, Decision, or Human Handoff."""
         utterance = (state.get("user_utterance") or "").strip()
@@ -262,23 +293,11 @@ class DetailAgent:
         appliance_ctx = state.get("appliance_type") or ""
         current_slot = state.get("current_slot") or ""
 
-        # Deterministic high-priority guards first (DND, urgent safety, explicit contradiction)
+        # Deterministic high-priority guards first (DND, urgent safety)
         guard_details = heuristic_extract_details(utterance, default_appliance=appliance_ctx or None)
 
         if guard_details.intent == VisitIntent.DND_OPT_OUT:
-            reply = (
-                "Understood. I have marked your number on our Do-Not-Call list and cancelled "
-                "all automated follow-up calls for tomorrow."
-            )
-            messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
-            return {
-                "messages": messages,
-                "call_outcome": CallResponseType.DND_OPT_OUT.value,
-                "extracted_details": guard_details.model_dump(mode="json"),
-                "agent_reply": reply,
-                "human_handoff": False,
-                "next_step": "decision",
-            }
+            return self._dnd_response(messages, guard_details.model_dump(mode="json"))
 
         if guard_details.is_urgent_safety:
             reply = (
@@ -315,6 +334,8 @@ class DetailAgent:
         except Exception as exc:
             if state.get("strict_error_mode"):
                 raise
+            if guard_details.intent == VisitIntent.CANCEL:
+                return self._cancel_response(messages, guard_details.model_dump(mode="json"))
             reply = "I hit a temporary processing issue capturing your details, so I'm transferring you to a human agent."
             messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
             return {
@@ -356,33 +377,10 @@ class DetailAgent:
             return out
 
         if details.intent == VisitIntent.DND_OPT_OUT:
-            reply = (
-                "Understood. I have marked your number on our Do-Not-Call list and cancelled "
-                "all automated follow-up calls for tomorrow."
-            )
-            messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
-            return {
-                "messages": messages,
-                "call_outcome": CallResponseType.DND_OPT_OUT.value,
-                "extracted_details": serialized,
-                "agent_reply": reply,
-                "human_handoff": False,
-                "next_step": "decision",
-            }
+            return self._dnd_response(messages, serialized)
 
         if details.intent == VisitIntent.CANCEL:
-            reply = (
-                "Got it—since you will not be home tomorrow, I have cancelled your booked visit "
-                "and opened the slot for our waiting list."
-            )
-            messages.append({"speaker": "agent", "text": reply, "timestamp": _now_iso()})
-            return {
-                "messages": messages,
-                "call_outcome": CallResponseType.CANCELLED.value,
-                "extracted_details": serialized,
-                "agent_reply": reply,
-                "next_step": "decision",
-            }
+            return self._cancel_response(messages, serialized)
 
         if details.intent == VisitIntent.QUESTION:
             return {

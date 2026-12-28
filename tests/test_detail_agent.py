@@ -54,6 +54,23 @@ def test_case3_contradiction_not_at_home_overrides_confirm():
     assert out["next_step"] == "decision"
 
 
+def test_case3_explicit_contradiction_cancels_even_if_llm_errors():
+    failing_llm = build_chat_model(Settings(_env_file=None, use_mock_llm=True), force_error=True)
+    agent = DetailAgent(failing_llm)
+    out = agent.handle_turn(
+        {
+            "visit_id": "V1",
+            "appliance_type": "AC",
+            "call_outcome": "confirmed",
+            "user_utterance": "Actually, I will not be home",
+            "strict_error_mode": False,
+        }
+    )
+    assert out["extracted_details"]["intent"] == VisitIntent.CANCEL.value
+    assert out["call_outcome"] == "cancelled"
+    assert out["next_step"] == "decision"
+
+
 def test_case4_vague_after_lunch_maybe():
     agent = _detail_agent()
     out = agent.handle_turn(

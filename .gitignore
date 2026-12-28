@@ -12,8 +12,9 @@ build/
 .env
 .env.local
 
-# Superpowers working directory
+# Superpowers working directory & local dev PG cluster
 .superpowers/
+.local_pgdata/
 
 # IDE & OS
 .vscode/
