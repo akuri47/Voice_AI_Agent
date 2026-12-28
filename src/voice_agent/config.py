@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = True
     langsmith_endpoint: str = "https://api.smith.langchain.com"
     langsmith_api_key: str | None = None
+    langsmith_workspace_id: str | None = None
     langsmith_project: str = "shramii-voice-ai-agent"
 
     database_url: str = "postgresql://postgres:postgres@localhost:5432/shramii_voice_agent"
@@ -121,6 +122,8 @@ def configure_langsmith(settings: Settings | None = None) -> None:
         os.environ["LANGCHAIN_API_KEY"] = cfg.langsmith_api_key
         os.environ["LANGSMITH_PROJECT"] = cfg.langsmith_project
         os.environ["LANGCHAIN_PROJECT"] = cfg.langsmith_project
+        if cfg.langsmith_workspace_id:
+            os.environ["LANGSMITH_WORKSPACE_ID"] = cfg.langsmith_workspace_id
     else:
         os.environ.setdefault("LANGSMITH_TRACING", "false")
 
