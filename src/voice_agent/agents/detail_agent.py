@@ -439,7 +439,7 @@ def transcribe_audio(
 
         client = genai.Client(api_key=cfg.google_api_key)
         resp = client.models.generate_content(
-            model=cfg.llm_model or "gemini-2.5-flash",
+            model=cfg.llm_model or "gemini-3.5-flash-lite",
             contents=[
                 "Transcribe this customer speech in its spoken language (Hindi, Hinglish, or English). Return only the transcript.",
                 types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),

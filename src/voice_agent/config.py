@@ -153,9 +153,8 @@ def build_chat_model(settings: Settings | None = None, force_error: bool = False
         from langchain_google_genai import ChatGoogleGenerativeAI
 
         return ChatGoogleGenerativeAI(
-            model=cfg.llm_model or "gemini-2.5-flash",
+            model=cfg.llm_model or "gemini-3.5-flash-lite",
             google_api_key=cfg.google_api_key,
-            temperature=0,
             timeout=cfg.llm_timeout_seconds,
             max_retries=cfg.llm_max_retries,
         )
@@ -191,7 +190,7 @@ def build_embeddings(settings: Settings | None = None) -> Embeddings | None:
         from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
         return GoogleGenerativeAIEmbeddings(
-            model="models/text-embedding-004",
+            model="models/gemini-embedding-001",
             google_api_key=cfg.google_api_key,
         )
 
