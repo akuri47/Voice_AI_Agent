@@ -1,4 +1,4 @@
-# Shramii Voice AI Agent — Home Appliance Repair Confirmation & Scheduling System
+# Shramii Voice AI Agent - Home Appliance Repair Confirmation & Scheduling System
 
 A multi-agent **Voice AI Agent** built with **LangGraph, LangChain, RAG, LangSmith, PostgreSQL, and MongoDB** to confirm tomorrow's 10 repair visits across 3 technicians and a 4-customer waiting list.
 
