@@ -1,33 +1,23 @@
-# LangSmith Traces — Successful & Failed Run Guide
+# LangSmith Traces — Successful & Failed Run Verification
 
-The assignment requires sharing **one successful trace** and **one failed trace** from LangSmith.
+Generated live against **AWS LangSmith** (`https://aws.api.smith.langchain.com`, project `shramii-voice-ai-agent`).
 
-## How to Generate Both Traces Live
+## Verified Submitted Traces
 
-1. Configure `.env` with your real API keys and LangSmith credentials:
-   ```env
-   LLM_PROVIDER=openai        # or google / groq
-   OPENAI_API_KEY=...
-   LANGSMITH_TRACING=true
-   LANGSMITH_API_KEY=lsv2_...
-   LANGSMITH_PROJECT=shramii-voice-ai-agent
-   DATABASE_URL=postgresql://postgres:<password>@localhost:5432/shramii_voice_agent
-   MONGODB_URI=mongodb://localhost:27017
-   ```
-2. Run the 8-case batch runner (generates successful end-to-end LangGraph + LangChain + RAG traces):
-   ```bash
-   uv run python scripts/run_test_cases.py
-   ```
-3. Run the intentional failed-trace demo (invokes `build_chat_model(..., force_error=True)` with `strict_error_mode=True` so LangSmith records a red `Error` run inside `shramii-voice-ai-agent`):
-   ```bash
-   uv run python scripts/run_failed_trace.py
-   ```
+| Trace Type | Run Name | Run ID | Status | LangSmith URL |
+|---|---|---|---|---|
+| **Successful Trace** *(Full LLM + LangGraph + PostgreSQL double-booking guard)* | `shramii-test-case-5` | `01a2c1ff-6af8-7042-bf49-188f9598dfe1` | `success` | [Open Successful Trace](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-6af8-7042-bf49-188f9598dfe1?poll=true) |
+| **Failed Trace** *(Intentional strict-mode LLM failure)* | `shramii-failed-trace-demo` | `01a2c1ff-c2dc-76f4-bca8-072c1ff3fe6e` | `error` | [Open Failed Trace](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-c2dc-76f4-bca8-072c1ff3fe6e?poll=true) |
 
-## Submitted Trace Summary *(populate URLs after running steps 2–3 with your LangSmith key)*
+### Additional Verified Test Case Traces (All `success`)
+- Case 1 (`shramii-test-case-1`): `01a2c1ff-4b7b-71b4-92c5-011aaf2a5c10` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-4b7b-71b4-92c5-011aaf2a5c10?poll=true)
+- Case 2 (`shramii-test-case-2`): `01a2c1ff-4eb1-712c-a02d-64fd8981a829` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-4eb1-712c-a02d-64fd8981a829?poll=true)
+- Case 3 (`shramii-test-case-3`): `01a2c1ff-5189-70e1-b908-2aef1cf7686c` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-5189-70e1-b908-2aef1cf7686c?poll=true)
+- Case 4 (`shramii-test-case-4`): `01a2c1ff-6341-7189-b321-cd90a08de5b3` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-6341-7189-b321-cd90a08de5b3?poll=true)
+- Case 6 (`shramii-test-case-6`): `01a2c1ff-7ef0-71e0-b5af-aeee3ab6ea2a` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-7ef0-71e0-b5af-aeee3ab6ea2a?poll=true)
+- Case 7 (`shramii-test-case-7`): `01a2c1ff-8151-7356-81b8-65d05b919754` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-8151-7356-81b8-65d05b919754?poll=true)
+- Case 8 (`shramii-test-case-8`): `01a2c1ff-9b41-71a7-b7ce-e75f55ace525` — [View](https://aws.smith.langchain.com/o/fbf4965d-9427-4b50-9284-7215363aae0b/projects/p/816c5c33-e8d6-460d-86ea-92813e6070f4/r/01a2c1ff-9b41-71a7-b7ce-e75f55ace525?poll=true)
 
-| Trace Type | Run Name | Expected Span Behavior | LangSmith URL / Run ID |
-|---|---|---|---|
-| **Successful Trace** | `shramii-test-case-3` *(or happy reschedule)* | Shows `calling_node` -> `detail_node` (LangChain structured JSON) -> `decision_node` (waitlist backfill) completing cleanly (`status: success`). | *Paste LangSmith trace link after live run* |
-| **Failed Trace** | `shramii-failed-trace-demo` | Shows `calling_node` -> `detail_node` throwing `RuntimeError: Simulated LLM failure for LangSmith error trace verification` (`status: error`). | *Paste LangSmith trace link after live run* |
-
-> **Interview Talking Point:** In production (`strict_error_mode=False`), `DetailAgent` catches that exact LLM exception and fails safe to `human_handoff_node` so customers are never dropped, while `strict_error_mode=True` lets us reproduce and inspect hard errors in LangSmith.
+## How Both Traces Were Produced
+1. **Successful Run (`shramii-test-case-5`):** `uv run python scripts/run_test_cases.py` runs all 8 test cases end-to-end through `calling_node` -> `detail_node` (Gemini structured output) -> `decision_node` (PostgreSQL availability & double-booking guard) -> `human_handoff_node` (MongoDB audit logging).
+2. **Failed Run (`shramii-failed-trace-demo`):** `uv run python scripts/run_failed_trace.py` invokes `build_chat_model(settings, force_error=True)` with `strict_error_mode=True` so LangSmith records the `RuntimeError` span (`status: error`). In normal mode (`strict_error_mode=False`), `DetailAgent` catches that error and fails safe to human handoff.

@@ -118,6 +118,7 @@ def configure_langsmith(settings: Settings | None = None) -> None:
         os.environ["LANGSMITH_TRACING"] = "true"
         os.environ["LANGCHAIN_TRACING_V2"] = "true"
         os.environ["LANGSMITH_ENDPOINT"] = cfg.langsmith_endpoint
+        os.environ["LANGCHAIN_ENDPOINT"] = cfg.langsmith_endpoint
         os.environ["LANGSMITH_API_KEY"] = cfg.langsmith_api_key
         os.environ["LANGCHAIN_API_KEY"] = cfg.langsmith_api_key
         os.environ["LANGSMITH_PROJECT"] = cfg.langsmith_project

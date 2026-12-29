@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from langchain_core.tracers.langchain import wait_for_all_tracers
+
 from voice_agent.config import build_chat_model, configure_langsmith, get_settings
 from voice_agent.db import MongoRepository, PostgresRepository
 from voice_agent.graph import build_voice_agent_graph, run_visit_workflow
@@ -35,6 +37,8 @@ def main() -> None:
         )
     except Exception as exc:
         print(f"Captured expected failed trace in LangSmith ({type(exc).__name__}: {exc})")
+    finally:
+        wait_for_all_tracers()
 
 
 if __name__ == "__main__":

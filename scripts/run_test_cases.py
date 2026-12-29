@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 from pathlib import Path
 
+from langchain_core.tracers.langchain import wait_for_all_tracers
+
 from voice_agent.config import build_chat_model, build_embeddings, configure_langsmith, get_settings
 from voice_agent.db import MongoRepository, PostgresRepository
 from voice_agent.rag import FAQKnowledgeBase
@@ -36,6 +38,7 @@ def main() -> None:
     report = format_test_case_report(results, schedule, handoffs, sample_doc)
     out_path = Path("docs/test_case_results.md")
     out_path.write_text(report, encoding="utf-8")
+    wait_for_all_tracers()
     print(f"Executed all 8 test cases and wrote report to {out_path}")
 
 

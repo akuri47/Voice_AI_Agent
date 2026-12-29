@@ -90,7 +90,7 @@
 
 ```json
 {
-  "_id": "6b32a79214369f322b023811",
+  "_id": "6b33b62cac9ee82753c8bc2c",
   "call_id": "TEST-CASE-8",
   "visit_id": "V10",
   "customer_id": "CUST-10",
@@ -99,22 +99,22 @@
     {
       "speaker": "agent",
       "text": "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
-      "timestamp": "2026-12-28T18:16:50.356367+00:00"
+      "timestamp": "2026-12-29T13:31:24.063786+00:00"
     },
     {
       "speaker": "customer",
       "text": "Do not call me again",
-      "timestamp": "2026-12-28T18:16:50.356367+00:00"
+      "timestamp": "2026-12-29T13:31:24.063786+00:00"
     },
     {
       "speaker": "agent",
       "text": "I understand and apologize for the disturbance. I have added your number to our Do-Not-Call list and cancelled automated follow-ups.",
-      "timestamp": "2026-12-28T18:16:50.356367+00:00"
+      "timestamp": "2026-12-29T13:31:24.063786+00:00"
     }
   ],
   "outcome": "dnd_opt_out",
   "human_handoff": false,
-  "created_at": "2026-12-28T18:16:50.711174+00:00"
+  "created_at": "2026-12-29T13:31:24.441610+00:00"
 }
 ```
 
@@ -123,7 +123,7 @@
 ```json
 [
   {
-    "_id": "6b32a79214369f322b023810",
+    "_id": "6b33b62bac9ee82753c8bc2b",
     "call_id": "TEST-CASE-7",
     "visit_id": "V8",
     "customer_id": "CUST-8",
@@ -137,10 +137,10 @@
     "handoff_reason": "FAQ/Pricing RAG could not answer: 'How much will the repair cost?'",
     "decision_reason": "Customer asked a question outside the FAQ/price list; avoided guessing and passed to human agent.",
     "trace_id": null,
-    "created_at": "2026-12-28T18:16:50.134892+00:00"
+    "created_at": "2026-12-29T13:31:23.738993+00:00"
   },
   {
-    "_id": "6b32a78914369f322b02380d",
+    "_id": "6b33b625ac9ee82753c8bc28",
     "call_id": "TEST-CASE-6",
     "visit_id": "V5",
     "customer_id": "CUST-5",
@@ -154,10 +154,10 @@
     "handoff_reason": "Customer reported urgent safety hazard (burning smell / electrical risk).",
     "decision_reason": "Urgent safety hazard reported; advised unplugging and escalated immediately to human supervisor.",
     "trace_id": null,
-    "created_at": "2026-12-28T18:16:41.255281+00:00"
+    "created_at": "2026-12-29T13:31:17.077968+00:00"
   },
   {
-    "_id": "6b32a78814369f322b02380a",
+    "_id": "6b33b624ac9ee82753c8bc25",
     "call_id": "TEST-CASE-5",
     "visit_id": "V7",
     "customer_id": "CUST-7",
@@ -173,10 +173,10 @@
     "handoff_reason": "Requested slot 09:00-11:00 is full across all skilled technicians.",
     "decision_reason": "Requested 09:00-11:00 is full; prevented double-booking and offered 14:00-16:00 (T3).",
     "trace_id": null,
-    "created_at": "2026-12-28T18:16:40.692485+00:00"
+    "created_at": "2026-12-29T13:31:16.471037+00:00"
   },
   {
-    "_id": "6b32a78214369f322b023807",
+    "_id": "6b33b61fac9ee82753c8bc22",
     "call_id": "TEST-CASE-4",
     "visit_id": "V4",
     "customer_id": "CUST-4",
@@ -190,10 +190,10 @@
     "handoff_reason": "Unclear time preference or missing visit details.",
     "decision_reason": "Unclear time preference or missing visit details. Routed immediately to human handoff.",
     "trace_id": null,
-    "created_at": "2026-12-28T18:16:34.462197+00:00"
+    "created_at": "2026-12-29T13:31:11.351905+00:00"
   },
   {
-    "_id": "6b32a77a14369f322b023801",
+    "_id": "6b33b618ac9ee82753c8bc1c",
     "call_id": "TEST-CASE-2",
     "visit_id": "V2",
     "customer_id": "CUST-2",
@@ -207,7 +207,7 @@
     "handoff_reason": "Customer did not answer confirmation call.",
     "decision_reason": "Customer did not answer; marked unconfirmed and queued callback before dispatching technician.",
     "trace_id": null,
-    "created_at": "2026-12-28T18:16:26.437779+00:00"
+    "created_at": "2026-12-29T13:31:04.841612+00:00"
   }
 ]
 ```
