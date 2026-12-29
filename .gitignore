@@ -16,6 +16,10 @@ build/
 .superpowers/
 .local_pgdata/
 
+# Local assignment source files (kept locally, not pushed)
+Screenshot 2026-12-27 235300.png
+Shramii - AI-ML Interns Assignment.pdf
+
 # IDE & OS
 .vscode/
 .idea/

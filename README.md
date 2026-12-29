@@ -84,7 +84,7 @@ uv run streamlit run app/streamlit_app.py
 - **10 Fine-Tuning JSONL Samples:** [data/finetuning_samples.jsonl](data/finetuning_samples.jsonl)
 - **FAQ & Price List:** [data/faq_and_pricing.md](data/faq_and_pricing.md)
 - **LangSmith Trace Guide:** [docs/langsmith_traces.md](docs/langsmith_traces.md)
-- **3-Minute Demo Script:** [docs/demo_script.md](docs/demo_script.md)
+- **8 Test Case Results:** [docs/test_case_results.md](docs/test_case_results.md)
 
 ---
 
