@@ -1,0 +1,33 @@
+[project]
+name = "shramii-voice-ai-agent"
+version = "0.1.0"
+description = "Shramii AI/ML Intern Assignment: Multi-agent Voice AI Confirmation & Scheduling System"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "langchain>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-google-genai>=2.0.0",
+    "langchain-groq>=0.2.0",
+    "langchain-openai>=0.2.0",
+    "langgraph>=0.2.0",
+    "langsmith>=0.2.0",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    "pymongo>=4.8.0",
+    "pytest>=8.3.0",
+    "python-dotenv>=1.0.1",
+    "streamlit>=1.38.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voice_agent"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]

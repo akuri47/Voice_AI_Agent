@@ -1,0 +1,249 @@
+{
+  "technicians": [
+    {
+      "technician_id": "T1",
+      "name": "Rajesh Sharma",
+      "skills": ["AC", "Refrigerator"]
+    },
+    {
+      "technician_id": "T2",
+      "name": "Amit Verma",
+      "skills": ["Washing Machine", "Microwave"]
+    },
+    {
+      "technician_id": "T3",
+      "name": "Suresh Patel",
+      "skills": ["AC", "Refrigerator", "Washing Machine", "Microwave"]
+    }
+  ],
+  "customers": [
+    {
+      "customer_id": "CUST-1",
+      "name": "Aarav Mehta",
+      "phone": "+91-9000000001",
+      "preferred_language": "en",
+      "address_line": "14B Indiranagar 100ft Rd",
+      "landmark": "Near Metro Pillar 42"
+    },
+    {
+      "customer_id": "CUST-2",
+      "name": "Priya Nair",
+      "phone": "+91-9000000002",
+      "preferred_language": "en",
+      "address_line": "22 Koramangala 4th Block",
+      "landmark": "Opposite BDA Complex"
+    },
+    {
+      "customer_id": "CUST-3",
+      "name": "Rohan Gupta",
+      "phone": "+91-9000000003",
+      "preferred_language": "hi",
+      "address_line": "88 Sector 14",
+      "landmark": "Near Ram Mandir"
+    },
+    {
+      "customer_id": "CUST-4",
+      "name": "Sneha Joshi",
+      "phone": "+91-9000000004",
+      "preferred_language": "en",
+      "address_line": "5 Jayanagar 3rd Block",
+      "landmark": "Behind Cool Joint"
+    },
+    {
+      "customer_id": "CUST-5",
+      "name": "Vikram Rao",
+      "phone": "+91-9000000005",
+      "preferred_language": "en",
+      "address_line": "19 HSR Layout Sector 2",
+      "landmark": "Near Apollo Pharmacy"
+    },
+    {
+      "customer_id": "CUST-6",
+      "name": "Neha Kapoor",
+      "phone": "+91-9000000006",
+      "preferred_language": "hi",
+      "address_line": "41 Laxmi Nagar Main Rd",
+      "landmark": "Near Nirman Vihar Metro"
+    },
+    {
+      "customer_id": "CUST-7",
+      "name": "Karan Malhotra",
+      "phone": "+91-9000000007",
+      "preferred_language": "en",
+      "address_line": "77 Rajouri Garden",
+      "landmark": "Opposite TDI Mall"
+    },
+    {
+      "customer_id": "CUST-8",
+      "name": "Ananya Singh",
+      "phone": "+91-9000000008",
+      "preferred_language": "en",
+      "address_line": "102 Gomti Nagar",
+      "landmark": "Near Sahara Hospital"
+    },
+    {
+      "customer_id": "CUST-9",
+      "name": "Deepak Yadav",
+      "phone": "+91-9000000009",
+      "preferred_language": "hi",
+      "address_line": "12 Malviya Nagar",
+      "landmark": "Near Golchakkar Park"
+    },
+    {
+      "customer_id": "CUST-10",
+      "name": "Pooja Iyer",
+      "phone": "+91-9000000010",
+      "preferred_language": "en",
+      "address_line": "34 Adyar Gandhi Nagar",
+      "landmark": "Behind Adyar Bakery"
+    },
+    {
+      "customer_id": "CUST-11",
+      "name": "Rahul Verma",
+      "phone": "+91-9000000011",
+      "preferred_language": "en",
+      "address_line": "66 Baner High Street",
+      "landmark": "Near Jupiter Hospital"
+    },
+    {
+      "customer_id": "CUST-12",
+      "name": "Kavita Deshmukh",
+      "phone": "+91-9000000012",
+      "preferred_language": "hi",
+      "address_line": "9 Kothrud Paud Rd",
+      "landmark": "Near Vanaz Metro"
+    },
+    {
+      "customer_id": "CUST-13",
+      "name": "Arjun Nair",
+      "phone": "+91-9000000013",
+      "preferred_language": "en",
+      "address_line": "51 Whitefield Main Rd",
+      "landmark": "Opposite Phoenix Marketcity"
+    },
+    {
+      "customer_id": "CUST-14",
+      "name": "Meera Kulkarni",
+      "phone": "+91-9000000014",
+      "preferred_language": "en",
+      "address_line": "29 Viman Nagar",
+      "landmark": "Near Symbiosis Gate"
+    }
+  ],
+  "visits": [
+    {
+      "visit_id": "V1",
+      "customer_id": "CUST-1",
+      "appliance_type": "AC",
+      "problem_summary": "AC not cooling properly",
+      "requested_slot": "09:00-11:00",
+      "assigned_technician_id": "T1"
+    },
+    {
+      "visit_id": "V2",
+      "customer_id": "CUST-2",
+      "appliance_type": "Washing Machine",
+      "problem_summary": "Spin cycle making loud noise",
+      "requested_slot": "09:00-11:00",
+      "assigned_technician_id": "T2"
+    },
+    {
+      "visit_id": "V3",
+      "customer_id": "CUST-3",
+      "appliance_type": "Refrigerator",
+      "problem_summary": "Excessive frost in freezer",
+      "requested_slot": "09:00-11:00",
+      "assigned_technician_id": "T3"
+    },
+    {
+      "visit_id": "V4",
+      "customer_id": "CUST-4",
+      "appliance_type": "AC",
+      "problem_summary": "Water dripping from indoor unit",
+      "requested_slot": "11:00-13:00",
+      "assigned_technician_id": "T1"
+    },
+    {
+      "visit_id": "V5",
+      "customer_id": "CUST-5",
+      "appliance_type": "Microwave",
+      "problem_summary": "Turntable stopped rotating",
+      "requested_slot": "11:00-13:00",
+      "assigned_technician_id": "T2"
+    },
+    {
+      "visit_id": "V6",
+      "customer_id": "CUST-6",
+      "appliance_type": "Washing Machine",
+      "problem_summary": "Water draining slowly",
+      "requested_slot": "11:00-13:00",
+      "assigned_technician_id": "T3"
+    },
+    {
+      "visit_id": "V7",
+      "customer_id": "CUST-7",
+      "appliance_type": "Refrigerator",
+      "problem_summary": "Door gasket loose",
+      "requested_slot": "14:00-16:00",
+      "assigned_technician_id": "T1"
+    },
+    {
+      "visit_id": "V8",
+      "customer_id": "CUST-8",
+      "appliance_type": "Microwave",
+      "problem_summary": "Heating uneven",
+      "requested_slot": "14:00-16:00",
+      "assigned_technician_id": "T2"
+    },
+    {
+      "visit_id": "V9",
+      "customer_id": "CUST-9",
+      "appliance_type": "AC",
+      "problem_summary": "Annual preventive service",
+      "requested_slot": "16:00-18:00",
+      "assigned_technician_id": "T1"
+    },
+    {
+      "visit_id": "V10",
+      "customer_id": "CUST-10",
+      "appliance_type": "Washing Machine",
+      "problem_summary": "Heavy vibration during spin",
+      "requested_slot": "16:00-18:00",
+      "assigned_technician_id": "T3"
+    }
+  ],
+  "waiting_list": [
+    {
+      "waitlist_id": "W1",
+      "customer_id": "CUST-11",
+      "appliance_type": "AC",
+      "problem_summary": "AC compressor tripping after 10 minutes",
+      "preferred_slot": "09:00-11:00",
+      "priority_rank": 1
+    },
+    {
+      "waitlist_id": "W2",
+      "customer_id": "CUST-12",
+      "appliance_type": "Washing Machine",
+      "problem_summary": "Washer drum not spinning",
+      "preferred_slot": "11:00-13:00",
+      "priority_rank": 2
+    },
+    {
+      "waitlist_id": "W3",
+      "customer_id": "CUST-13",
+      "appliance_type": "Refrigerator",
+      "problem_summary": "Bottom compartment not cooling",
+      "preferred_slot": "14:00-16:00",
+      "priority_rank": 3
+    },
+    {
+      "waitlist_id": "W4",
+      "customer_id": "CUST-14",
+      "appliance_type": "Microwave",
+      "problem_summary": "Display keypad unresponsive",
+      "preferred_slot": "16:00-18:00",
+      "priority_rank": 4
+    }
+  ]
+}
