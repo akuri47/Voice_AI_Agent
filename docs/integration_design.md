@@ -2,16 +2,16 @@
 
 ```mermaid
 flowchart LR
-    BP["Existing Booking Platform<br/>(Scheduler & CRM)"] -->|"1. POST /api/v1/campaigns/confirmations<br/>(T-24h batch of tomorrow visits)"| GW["FastAPI Integration Gateway<br/>(Auth + Idempotency + Queue)"]
-    GW -->|"2. Trigger Outbound Call"| TEL["Telephony Provider<br/>(Twilio / Exotel)"]
-    TEL -->|"3. Signed Webhooks:<br/>/webhooks/telephony/dtmf<br/>/webhooks/telephony/speech-turn<br/>/webhooks/telephony/status"| GW
-    GW -->|"4. Invoke Graph"| LG["LangGraph Orchestrator<br/>(Calling -> Detail -> RAG -> Decision)"]
-    LG <-->|"Grounded FAQ/Pricing"| RAG["Vector Store<br/>(FAQ & Price List)"]
+    BP["Existing Booking Platform\n(Scheduler & CRM)"] -->|"1. POST /api/v1/campaigns/confirmations\n(T-24h batch of tomorrow visits)"| GW["FastAPI Integration Gateway\n(Auth + Idempotency + Queue)"]
+    GW -->|"2. Trigger Outbound Call"| TEL["Telephony Provider\n(Twilio / Exotel)"]
+    TEL -->|"3. Signed Webhooks:\n/webhooks/telephony/dtmf\n/webhooks/telephony/speech-turn\n/webhooks/telephony/status"| GW
+    GW -->|"4. Invoke Graph"| LG["LangGraph Orchestrator\n(Calling -> Detail -> RAG -> Decision)"]
+    LG <-->|"Grounded FAQ/Pricing"| RAG["Vector Store\n(FAQ & Price List)"]
     LG -->|"Traces & Alerts"| LS["LangSmith Observability"]
-    LG <-->|"Transactional Lock & Schedule"| PG[("PostgreSQL<br/>customers, visits, technicians,<br/>waiting_list, call_responses,<br/>final_schedule")]
-    LG -->|"Transcripts, JSON & Logs"| MG[("MongoDB<br/>call_transcripts, extracted_details,<br/>agent_decision_logs")]
-    GW -->|"5a. POST /booking-platform/schedule-updates<br/>(Confirmed / Rescheduled / Backfilled)"| BP
-    GW -->|"5b. POST /crm/handoff-tickets<br/>(Urgent / Unclear / Unknown Cost)"| CRM["Human Operations Queue / CRM"]
+    LG <-->|"Transactional Lock & Schedule"| PG[("PostgreSQL\ncustomers, visits, technicians,\nwaiting_list, call_responses,\nfinal_schedule")]
+    LG -->|"Transcripts, JSON & Logs"| MG[("MongoDB\ncall_transcripts, extracted_details,\nagent_decision_logs")]
+    GW -->|"5a. POST /booking-platform/schedule-updates\n(Confirmed / Rescheduled / Backfilled)"| BP
+    GW -->|"5b. POST /crm/handoff-tickets\n(Urgent / Unclear / Unknown Cost)"| CRM["Human Operations Queue / CRM"]
 ```
 
 ## 1. APIs (Platform <-> Voice AI Gateway)
